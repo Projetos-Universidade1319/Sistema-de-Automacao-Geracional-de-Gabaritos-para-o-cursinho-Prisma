@@ -179,6 +179,11 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .alt input[type=text] { flex: 1; border-color: transparent; background: transparent; padding: 6px 8px; }
 .alt input[type=text]:hover { border-color: var(--borda); }
 .alt input[type=text]:focus { background: #fff; border-color: var(--primaria); }
+.alt .remover {
+  flex: none; width: 28px; height: 28px; padding: 0; border: none; border-radius: 50%;
+  background: transparent; color: var(--texto-suave, #6b7280); font-size: 1.2rem; line-height: 1; cursor: pointer;
+}
+.alt .remover:hover { background: #fdecec; color: #c0392b; }
 .previa-conteudo { margin-top: 12px; padding: 14px; border: 1px dashed var(--borda-forte); border-radius: var(--raio-sm); background: #fafbfc; }
 .conteudo { white-space: pre-wrap; overflow-wrap: anywhere; }
 .conteudo img { display: block; max-width: 100%; height: auto; margin: 8px 0; border-radius: var(--raio-sm); }

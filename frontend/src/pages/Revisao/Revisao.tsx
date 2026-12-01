@@ -33,8 +33,11 @@ export default function Revisao() {
     api.dificuldades().then(setDificuldades).catch(erro);
   }, []);
   useEffect(() => {
+    // Sem disciplina não há tema a escolher: listar todos misturaria temas homônimos
+    // de disciplinas diferentes (ex.: um "A classificar" por disciplina).
+    if (!disc) { setTemas([]); return; }
     let ativo = true;
-    api.temas(disc ? Number(disc) : undefined).then(t => { if (ativo) setTemas(t); }).catch(erro);
+    api.temas(Number(disc)).then(t => { if (ativo) setTemas(t); }).catch(erro);
     return () => { ativo = false; };
   }, [disc]);
   useEffect(() => {
@@ -64,6 +67,10 @@ export default function Revisao() {
 
   function marcar(letra: string) { setAlts(alts.map((a) => ({ ...a, correta: a.letra === letra }))); }
   function mudar(letra: string, texto: string) { setAlts(alts.map((a) => (a.letra === letra ? { ...a, texto } : a))); }
+  // Remove e reletra em sequência (A, B, C…), mantendo a marcação de correta.
+  function remover(letra: string) {
+    setAlts(alts.filter((a) => a.letra !== letra).map((a, i) => ({ ...a, letra: LETRAS[i] })));
+  }
 
   async function salvar(depoisValidar: boolean) {
     if (salvando) return;
@@ -154,6 +161,10 @@ export default function Revisao() {
                   <input type="text" aria-label={`Texto da alternativa ${a.letra}`} value={a.texto}
                     placeholder="Texto da alternativa" onChange={(e) => mudar(a.letra, e.target.value)} />
                   {a.correta && <span className="selo ok">Correta</span>}
+                  {podeEditar && alts.length > 2 && (
+                    <button type="button" className="remover" onClick={() => remover(a.letra)}
+                      aria-label={`Remover alternativa ${a.letra}`} title="Remover alternativa">×</button>
+                  )}
                 </div>
               ))}
               {alts.filter(a => a.texto.includes('![')).map(a => (
@@ -182,9 +193,10 @@ export default function Revisao() {
               </div>
               <div className="campo">
                 <label htmlFor="tema">Tema</label>
-                <select id="tema" value={tema} onChange={(e) => setTema(e.target.value)}>
-                  <option value="">Selecione…</option>
-                  {temas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
+                <select id="tema" value={tema} onChange={(e) => setTema(e.target.value)} disabled={!disc}>
+                  <option value="">{disc ? 'Selecione…' : 'Escolha a disciplina primeiro'}</option>
+                  {temas.filter((t) => t.nome !== 'A classificar' || String(t.id) === tema)
+                    .map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
                 </select>
               </div>
               {podeEditar && (

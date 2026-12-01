@@ -91,7 +91,18 @@ export default function Biblioteca() {
             </select>
             <select aria-label="Filtrar tema" value={f.tema} onChange={(e) => setF({ ...f, tema: e.target.value })}>
               <option value="">Todos os temas</option>
-              {temas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
+              {f.disciplina
+                ? temas.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)
+                // Sem disciplina, agrupa por disciplina: senão temas homônimos
+                // (um "A classificar" por disciplina) ficam indistinguíveis.
+                : disciplinas.map((d) => {
+                  const doGrupo = temas.filter((t) => t.idDisciplina === d.id);
+                  return doGrupo.length > 0 && (
+                    <optgroup key={d.id} label={d.nome}>
+                      {doGrupo.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
+                    </optgroup>
+                  );
+                })}
             </select>
             <select aria-label="Filtrar validação" value={f.validado} onChange={(e) => setF({ ...f, validado: e.target.value })}>
               <option value="">Qualquer estado</option>
