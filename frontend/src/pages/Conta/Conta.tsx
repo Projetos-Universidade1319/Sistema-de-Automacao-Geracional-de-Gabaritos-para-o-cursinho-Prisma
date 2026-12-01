@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../../auth/AuthContext';
 import { api, NOMES_PERFIS } from '../../services/api';
+import { Alerta, Cabecalho, iniciais, type Mensagem } from '../../components/ui';
 
 export default function Conta() {
   const { usuario } = useAuth();
   const [atual, setAtual] = useState('');
   const [nova, setNova] = useState('');
   const [confirmacao, setConfirmacao] = useState('');
-  const [msg, setMsg] = useState<{ texto: string; erro?: boolean } | null>(null);
+  const [msg, setMsg] = useState<Mensagem>(null);
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
@@ -19,24 +20,35 @@ export default function Conta() {
     } catch (err) { setMsg({ texto: (err as Error).message, erro: true }); }
   }
 
+  const u = usuario!;
   return (
     <>
-      <h1>Minha conta</h1>
-      <p>{usuario!.nome} · {usuario!.email} · perfil {NOMES_PERFIS[usuario!.perfil]}</p>
-      <form className="formulario" onSubmit={enviar}>
-        <h2>Alterar senha</h2>
-        <label>Senha atual
-          <input type="password" autoComplete="current-password" required value={atual} onChange={e => setAtual(e.target.value)} />
-        </label>
-        <label>Nova senha (mínimo 8 caracteres)
-          <input type="password" autoComplete="new-password" required minLength={8} maxLength={128} value={nova} onChange={e => setNova(e.target.value)} />
-        </label>
-        <label>Confirmar nova senha
-          <input type="password" autoComplete="new-password" required value={confirmacao} onChange={e => setConfirmacao(e.target.value)} />
-        </label>
-        {msg && <p className={msg.erro ? 'erro' : 'sucesso'} role="status">{msg.texto}</p>}
-        <button type="submit">Alterar senha</button>
-      </form>
+      <Cabecalho titulo="Minha conta" descricao="Seus dados de acesso e troca de senha." />
+      <div className="grade">
+        <form className="formulario cartao" onSubmit={enviar}>
+          <h2>Alterar senha</h2>
+          <Alerta msg={msg} />
+          <label>Senha atual
+            <input type="password" autoComplete="current-password" required value={atual} onChange={e => setAtual(e.target.value)} />
+          </label>
+          <label>Nova senha (mínimo 8 caracteres)
+            <input type="password" autoComplete="new-password" required minLength={8} maxLength={128} value={nova} onChange={e => setNova(e.target.value)} />
+          </label>
+          <label>Confirmar nova senha
+            <input type="password" autoComplete="new-password" required value={confirmacao} onChange={e => setConfirmacao(e.target.value)} />
+          </label>
+          <div><button type="submit">Alterar senha</button></div>
+        </form>
+        <aside className="cartao">
+          <div className="pessoa" style={{ marginBottom: 16 }}>
+            <span className="avatar grande" aria-hidden="true">{iniciais(u.nome)}</span>
+            <div><strong>{u.nome}</strong><small>{u.email}</small></div>
+          </div>
+          <div className="secao-titulo">Perfil</div>
+          <p><span className="selo info">{NOMES_PERFIS[u.perfil]}</span></p>
+          <p style={{ marginTop: 10 }}><small>Para mudar nome, e-mail ou perfil, procure um administrador.</small></p>
+        </aside>
+      </div>
     </>
   );
 }
