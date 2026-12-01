@@ -1,4 +1,5 @@
-import { Link, NavLink, Route, Routes, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { RequerAutenticacao, useAuth } from './auth/AuthContext';
 import { NOMES_PERFIS } from './services/api';
 import { iniciais } from './components/ui';
@@ -12,6 +13,18 @@ import Conta from './pages/Conta/Conta';
 function Topo() {
   const { usuario, sair } = useAuth();
   const nav = useNavigate();
+  const { pathname } = useLocation();
+  const [menuAberto, setMenuAberto] = useState(false);
+
+  // Fecha o menu do celular ao trocar de página ou apertar Esc.
+  useEffect(() => setMenuAberto(false), [pathname]);
+  useEffect(() => {
+    if (!menuAberto) return;
+    const fechar = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuAberto(false); };
+    document.addEventListener('keydown', fechar);
+    return () => document.removeEventListener('keydown', fechar);
+  }, [menuAberto]);
+
   return (
     <header className="topo">
       <Link to="/" className="marca">
@@ -20,7 +33,7 @@ function Topo() {
       </Link>
       {usuario && (
         <>
-          <nav aria-label="Principal">
+          <nav id="menu-principal" aria-label="Principal" className={menuAberto ? 'aberto' : ''}>
             <NavLink to="/" end>Biblioteca</NavLink>
             {usuario.permissoes.editar && <NavLink to="/revisao" end>Nova questão</NavLink>}
             <NavLink to="/gabarito">{usuario.permissoes.editar ? 'Montar gabarito' : 'Gabaritos'}</NavLink>
@@ -32,6 +45,10 @@ function Topo() {
               <span className="nome-perfil"><strong>{usuario.nome}</strong><small>{NOMES_PERFIS[usuario.perfil]}</small></span>
             </NavLink>
             <button className="sec pequeno" onClick={async () => { await sair(); nav('/login'); }}>Sair</button>
+            <button className="fantasma botao-menu" aria-controls="menu-principal" aria-expanded={menuAberto}
+              aria-label={menuAberto ? 'Fechar menu' : 'Abrir menu'} onClick={() => setMenuAberto(!menuAberto)}>
+              <span aria-hidden="true">{menuAberto ? '✕' : '☰'}</span>
+            </button>
           </div>
         </>
       )}
