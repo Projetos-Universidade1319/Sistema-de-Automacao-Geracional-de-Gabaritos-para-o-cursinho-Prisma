@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, type Alternativa, type Opcao } from '../../services/api';
 import Conteudo from '../../components/Conteudo';
+import { useAuth } from '../../auth/AuthContext';
 
 const LETRAS = 'ABCDEFGHIJ';
 const vazia = (): Alternativa[] => ['A', 'B', 'C', 'D', 'E'].map((letra) => ({ letra, texto: '', correta: false }));
@@ -9,6 +10,7 @@ const vazia = (): Alternativa[] => ['A', 'B', 'C', 'D', 'E'].map((letra) => ({ l
 export default function Revisao() {
   const { id } = useParams();
   const nav = useNavigate();
+  const podeEditar = useAuth().usuario!.permissoes.editar;
   const [enunciado, setEnunciado] = useState('');
   const [alts, setAlts] = useState<Alternativa[]>(vazia());
   const [disc, setDisc] = useState('');
@@ -86,9 +88,13 @@ export default function Revisao() {
     } catch (e) { erro(e as Error); }
   }
 
+  // Perfil de consulta: o formulário vira somente leitura; o backend também recusa qualquer gravação.
+  if (!podeEditar && !id) return <p className="erro" role="alert">Seu perfil permite apenas consulta.</p>;
+
   return (
     <>
-      <h1>{id ? `Revisar questão Q-${id}` : 'Nova questão'} {id && <small>({validado ? 'validada' : 'pendente'})</small>}</h1>
+      <h1>{id ? `${podeEditar ? 'Revisar' : 'Detalhes da'} questão Q-${id}` : 'Nova questão'} {id && <small>({validado ? 'validada' : 'pendente'})</small>}</h1>
+      <fieldset className="campos" disabled={!podeEditar}>
       <label>Enunciado<textarea rows={6} value={enunciado} onChange={(e) => setEnunciado(e.target.value)} /></label>
       <div className="barra">
         <select value={disc} onChange={(e) => { setDisc(e.target.value); setTema(''); }} aria-label="Disciplina">
@@ -104,10 +110,10 @@ export default function Revisao() {
           {dificuldades.map((d) => <option key={d.id} value={d.id}>{d.nome}</option>)}
         </select>
       </div>
-      <div className="barra">
+      {podeEditar && <div className="barra">
         <input aria-label="Nome do novo tema" value={nomeTema} maxLength={120} onChange={e => setNomeTema(e.target.value)} placeholder="Nome do novo tema" />
         <button className="sec" disabled={!disc || !nomeTema.trim()} onClick={criarTema}>Criar tema</button>
-      </div>
+      </div>}
       {enunciado.includes('![') && <Conteudo texto={enunciado} />}
       <h2>Alternativas (marque a correta)</h2>
       {alts.map((a) => (
@@ -118,18 +124,21 @@ export default function Revisao() {
         </div>
       ))}
       {alts.filter(a => a.texto.includes('![')).map(a => <Conteudo key={a.letra} texto={a.texto} />)}
-      {alts.length < LETRAS.length && (
+      {podeEditar && alts.length < LETRAS.length && (
         <button className="sec" onClick={() => setAlts([...alts, { letra: [...LETRAS].find(l => !alts.some(a => a.letra === l))!, texto: '', correta: false }])}>
           + alternativa
         </button>
       )}
+      </fieldset>
       {pendencias.length > 0 && (
         <ul className="erro">{pendencias.map((p) => <li key={p}>{p}</li>)}</ul>
       )}
       {msg && <p className={msg.erro ? 'erro' : 'sucesso'} role="status">{msg.texto}</p>}
       <div className="barra" style={{ marginTop: 12 }}>
-        <button className="sec" disabled={salvando} onClick={() => salvar(false)}>Salvar</button>
-        <button disabled={salvando} onClick={() => salvar(true)}>Salvar e validar</button>
+        {podeEditar && <>
+          <button className="sec" disabled={salvando} onClick={() => salvar(false)}>Salvar</button>
+          <button disabled={salvando} onClick={() => salvar(true)}>Salvar e validar</button>
+        </>}
         <button className="sec" onClick={() => nav('/')}>Voltar</button>
       </div>
     </>

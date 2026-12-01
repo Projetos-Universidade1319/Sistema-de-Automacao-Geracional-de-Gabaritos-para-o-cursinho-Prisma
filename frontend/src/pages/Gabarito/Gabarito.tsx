@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { api, type LinhaGabarito, type Questao } from '../../services/api';
+import { useAuth } from '../../auth/AuthContext';
 
 export default function Gabarito() {
+  const podeEditar = useAuth().usuario!.permissoes.editar;
   const [disponiveis, setDisponiveis] = useState<Questao[]>([]);
   const [sel, setSel] = useState<Questao[]>([]);
   const [previa, setPrevia] = useState<LinhaGabarito[] | null>(null);
@@ -10,10 +12,11 @@ export default function Gabarito() {
 
   const carregarHistorico = () => api.historico().then(setHistorico).catch(e => setMsg({ texto: e.message, erro: true }));
   useEffect(() => {
-    api.questoes(new URLSearchParams({ validado: 'true' })).then(setDisponiveis)
+    // Perfil de consulta vê apenas o histórico: não monta nem gera gabaritos.
+    if (podeEditar) api.questoes(new URLSearchParams({ validado: 'true' })).then(setDisponiveis)
       .catch((e) => setMsg({ texto: e.message, erro: true }));
     carregarHistorico();
-  }, []);
+  }, [podeEditar]);
 
   const livres = disponiveis.filter((q) => !sel.some((s) => s.id === q.id));
   const ids = sel.map((q) => q.id);
@@ -42,9 +45,9 @@ export default function Gabarito() {
 
   return (
     <>
-      <h1>Montar gabarito</h1>
+      <h1>{podeEditar ? 'Montar gabarito' : 'Gabaritos gerados'}</h1>
       {msg && <p className={msg.erro ? 'erro' : 'sucesso'} role="status">{msg.texto}</p>}
-      <div className="duas">
+      {podeEditar && <div className="duas">
         <section>
           <h2>Questões validadas</h2>
           {livres.length === 0 && <p>Nenhuma questão validada disponível.</p>}
@@ -76,7 +79,7 @@ export default function Gabarito() {
             </table>
           )}
         </section>
-      </div>
+      </div>}
       <h2>Histórico</h2>
       {historico.length === 0 && <p>Nenhum gabarito gerado.</p>}
       <ul>

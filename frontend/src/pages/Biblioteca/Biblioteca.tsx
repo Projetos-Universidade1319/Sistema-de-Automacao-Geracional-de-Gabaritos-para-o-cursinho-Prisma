@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { api, type Opcao, type Questao } from '../../services/api';
+import { useAuth } from '../../auth/AuthContext';
 
 export default function Biblioteca() {
   const [questoes, setQuestoes] = useState<Questao[]>([]);
@@ -12,6 +13,7 @@ export default function Biblioteca() {
   const [msg, setMsg] = useState<{ texto: string; erro?: boolean } | null>(null);
   const [importando, setImportando] = useState(false);
   const versao = useRef(0);
+  const podeEditar = useAuth().usuario!.permissoes.editar;
 
   const carregar = useCallback(async () => {
     const atual = ++versao.current;
@@ -61,11 +63,11 @@ export default function Biblioteca() {
           <option value="false">Pendentes</option>
         </select>
       </div>
-      <div className="barra">
+      {podeEditar && <div className="barra">
         <input type="number" value={ano} onChange={(e) => setAno(e.target.value)} style={{ width: 90 }} aria-label="Ano da prova" />
         <button onClick={importar} disabled={importando}>Importar ENEM (enem.dev)</button>
         <Link to="/revisao">Cadastrar manualmente</Link>
-      </div>
+      </div>}
       {msg && <p className={msg.erro ? 'erro' : 'sucesso'} role="status">{msg.texto}</p>}
       {questoes.length === 0 && <p>Nenhuma questão encontrada.</p>}
       {questoes.map((q) => (
@@ -76,7 +78,7 @@ export default function Biblioteca() {
           {q.alternativas.length < 2 && <span className="selo"> Incompleta</span>}
           <p>{q.enunciado.slice(0, 200)}{q.enunciado.length > 200 && '…'}</p>
           <small>{q.disciplina ?? 'Sem disciplina'} · {q.tema ?? 'Sem tema'} · {q.dificuldade ?? '—'} · {q.origem}</small>{' '}
-          <Link to={`/revisao/${q.id}`}>Revisar</Link>
+          <Link to={`/revisao/${q.id}`}>{podeEditar ? 'Revisar' : 'Detalhes'}</Link>
         </div>
       ))}
     </>
