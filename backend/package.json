@@ -8,6 +8,7 @@
     "build": "tsc && node scripts/copy-migrations.mjs",
     "start": "node dist/server.js",
     "migrate": "tsx src/database/migrate.ts",
+    "criar-admin": "tsx src/database/criarAdmin.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"

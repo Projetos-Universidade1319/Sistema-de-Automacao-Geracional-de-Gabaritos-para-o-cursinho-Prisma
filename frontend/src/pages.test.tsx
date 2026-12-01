@@ -5,9 +5,10 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import Biblioteca from './pages/Biblioteca/Biblioteca';
 import Revisao from './pages/Revisao/Revisao';
 import Gabarito from './pages/Gabarito/Gabarito';
-import { api } from './services/api';
+import { api, type Perfil } from './services/api';
+import { AuthContext, type EstadoAuth } from './auth/AuthContext';
 
-vi.mock('./services/api', () => ({ api: {
+vi.mock('./services/api', async (original) => ({ ...await original<object>(), api: {
   questoes: vi.fn(), duplicadas: vi.fn(), disciplinas: vi.fn(), dificuldades: vi.fn(), temas: vi.fn(),
   questao: vi.fn(), criar: vi.fn(), atualizar: vi.fn(), validar: vi.fn(), importarEnem: vi.fn(),
   historico: vi.fn(), previa: vi.fn(), gerar: vi.fn(), criarTema: vi.fn(),
@@ -29,11 +30,17 @@ beforeEach(() => {
   vi.mocked(api.historico).mockResolvedValue([]);
 });
 afterEach(cleanup);
-function tela(page: React.ReactNode, path = '/') {
-  return render(<MemoryRouter initialEntries={[path]}><Routes>
+function auth(perfil: Perfil = 'coordenador'): EstadoAuth {
+  return { carregando: false, expirada: false, entrar: vi.fn(), sair: vi.fn(), usuario: {
+    id: 1, nome: 'Teste', email: 't@t.org', perfil,
+    permissoes: { editar: perfil !== 'consulta', administrar: perfil === 'administrador' } } };
+}
+// As telas operacionais são exercitadas com o perfil coordenador, que corresponde ao uso anterior à autenticação.
+function tela(page: React.ReactNode, path = '/', perfil: Perfil = 'coordenador') {
+  return render(<AuthContext.Provider value={auth(perfil)}><MemoryRouter initialEntries={[path]}><Routes>
     <Route path="/" element={page} /><Route path="/revisao" element={<Revisao />} />
     <Route path="/revisao/:id" element={<Revisao />} />
-  </Routes></MemoryRouter>);
+  </Routes></MemoryRouter></AuthContext.Provider>);
 }
 describe('Telas React', () => {
   it('permite criar tema e selecioná-lo para revisão', async () => {
@@ -138,6 +145,35 @@ describe('Telas React', () => {
     await waitFor(() => expect(api.atualizar).toHaveBeenCalledWith(1, expect.objectContaining({
       alternativas: [{ letra: 'A', texto: '4', correta: false }, { letra: 'B', texto: 'Cinco', correta: true }],
     })));
+  });
+  it('perfil consulta vê a biblioteca sem importação nem cadastro', async () => {
+    tela(<Biblioteca />, '/', 'consulta');
+    await screen.findByText(q.enunciado);
+    expect(screen.queryByText('Importar ENEM (enem.dev)')).toBeNull();
+    expect(screen.queryByText('Cadastrar manualmente')).toBeNull();
+    expect(screen.getByText('Detalhes').getAttribute('href')).toBe('/revisao/1');
+  });
+  it('perfil consulta vê a questão em modo somente leitura', async () => {
+    tela(<Revisao />, '/revisao/1', 'consulta');
+    const enunciado = await screen.findByDisplayValue(q.enunciado) as HTMLTextAreaElement;
+    expect(screen.getByText(/Detalhes da questão Q-1/)).toBeTruthy();
+    expect(enunciado.closest('fieldset')!.disabled).toBe(true);
+    expect(screen.queryByText('Salvar')).toBeNull();
+    expect(screen.queryByText('Salvar e validar')).toBeNull();
+    expect(screen.queryByText('Criar tema')).toBeNull();
+    expect(screen.getByText('Voltar')).toBeTruthy();
+  });
+  it('perfil consulta não abre cadastro de nova questão', async () => {
+    tela(<Revisao />, '/revisao', 'consulta');
+    expect(await screen.findByText('Seu perfil permite apenas consulta.')).toBeTruthy();
+  });
+  it('perfil consulta vê só o histórico de gabaritos', async () => {
+    vi.mocked(api.historico).mockResolvedValue([{ id: 3, dataHora: '2026-11-23T12:00:00Z', questoes: 2 }]);
+    tela(<Gabarito />, '/', 'consulta');
+    await screen.findByText('Baixar CSV');
+    expect(screen.getByText('Gabaritos gerados')).toBeTruthy();
+    expect(screen.queryByText('Gerar e exportar CSV')).toBeNull();
+    expect(api.questoes).not.toHaveBeenCalled();
   });
   it('REGRESSÃO: adicionar alternativa deve usar uma letra ainda livre', async () => {
     vi.mocked(api.questao).mockResolvedValue({ ...q, alternativas: [q.alternativas[0], { letra: 'C', texto: '6', correta: false }] });

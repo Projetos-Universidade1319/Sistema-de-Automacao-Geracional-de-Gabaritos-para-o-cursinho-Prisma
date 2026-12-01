@@ -1,47 +1,35 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
 import type { Server } from 'node:http';
-import { PGlite } from '@electric-sql/pglite';
-import pg from 'pg';
+import type { PGlite } from '@electric-sql/pglite';
 
 // PostgreSQL embarcado: executa o SQL e os triggers reais, sem acessar DATABASE_URL.
 const estado = vi.hoisted(() => ({ db: null as unknown as PGlite }));
-vi.mock('./database/db.js', () => {
-  const query = async (sql: string, params?: unknown[]) => {
-    const r = await estado.db.query(sql, params);
-    return { ...r, rowCount: r.affectedRows ?? r.rows.length };
-  };
-  return { pool: { query, connect: async () => ({ query, release() {} }) } };
-});
+vi.mock('./database/db.js', async () =>
+  ({ pool: (await import('./testes/ambiente.js')).poolFalso(() => estado.db) }));
 import { createApp } from './app.js';
 import { importarProva } from './services/importacao.js';
 import { transacao } from './services/questoes.js';
+import * as usuarios from './services/usuarios.js';
+import { aplicarMigracoes, cliente, encerrarServidor, entrar, iniciarServidor, novoBanco } from './testes/ambiente.js';
 
 let server: Server;
 let url: string;
 let tema: number;
 let id: number;
 let gabarito: number;
+let sessao: string;
 const corpo = (extra = {}) => ({ enunciado: 'Quanto é 2 + 2?', idTema: tema, idDificuldade: 1,
   alternativas: [{ letra: 'A', texto: '4', correta: true }, { letra: 'B', texto: '5', correta: false }], ...extra });
-async function req(path: string, method = 'GET', body?: unknown) {
-  const r = await fetch(url + path, { method, headers: { 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body) });
-  const text = await r.text();
-  return { status: r.status, headers: r.headers, body: r.headers.get('content-type')?.includes('json') ? JSON.parse(text) : text };
-}
+// Os cenários abaixo operam autenticados como coordenador, o perfil da operação cotidiana.
+const req = (path: string, method = 'GET', body?: unknown) => cliente(url)(path, method, body, sessao);
 beforeAll(async () => {
-  // Usa os parsers reais do driver de produção: BIGINT e BIGINT[] são strings.
-  estado.db = new PGlite({ parsers: { 20: pg.types.getTypeParser(20),
-    1016: pg.types.getTypeParser(1016 as Parameters<typeof pg.types.getTypeParser>[0]) } });
-  for (const nome of ['001_schema.sql', '002_seed.sql', '003_snapshot.sql'])
-    await estado.db.exec(readFileSync(new URL(`./database/migrations/${nome}`, import.meta.url), 'utf8'));
-  server = createApp().listen(0, '127.0.0.1');
-  await new Promise<void>((resolve) => server.once('listening', resolve));
-  url = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  estado.db = await novoBanco();
+  ({ server, url } = await iniciarServidor(createApp()));
+  await usuarios.criar({ nome: 'Coordenação', email: 'coord@teste.org', perfil: 'coordenador', senha: 'senha-coord-1' });
+  sessao = await entrar(url, 'coord@teste.org', 'senha-coord-1');
 }, 30000);
 afterAll(async () => {
-  if (server) await new Promise<void>((resolve, reject) => server.close(e => e ? reject(e) : resolve()));
+  await encerrarServidor(server);
   await estado.db?.close();
 });
 
@@ -145,8 +133,7 @@ describe('Auditoria: API + migrações + SQL PostgreSQL', { concurrent: false },
     expect((await req(`/api/questoes/${q.id}/validar`, 'POST')).body.validado).toBe(false);
   });
   it('migrações podem ser reaplicadas sem perder registros', async () => {
-    for (const nome of ['001_schema.sql', '002_seed.sql', '003_snapshot.sql'])
-      await estado.db.exec(readFileSync(new URL(`./database/migrations/${nome}`, import.meta.url), 'utf8'));
+    await aplicarMigracoes(estado.db);
     expect((await req(`/api/questoes/${id}`)).status).toBe(200);
     expect((await req('/api/disciplinas')).body).toHaveLength(4);
   });

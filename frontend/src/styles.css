@@ -25,3 +25,13 @@ h1 { font-size: 1.5rem; }
 .conteudo img { display: block; max-width: 100%; height: auto; margin: 8px 0; }
 .alt input[type=text] { min-width: 0; }
 @media (max-width: 700px) { .duas { grid-template-columns: 1fr; } }
+.topo .usuario { margin-left: auto; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.topo button.sair { background: transparent; color: #fff; border-color: #cfe0ff; padding: 4px 10px; }
+.login { max-width: 360px; margin: 48px auto; display: flex; flex-direction: column; gap: 12px; padding: 20px; }
+.login label, .formulario label { display: flex; flex-direction: column; gap: 4px; }
+.formulario { display: flex; flex-direction: column; gap: 10px; max-width: 520px; margin-bottom: 16px; }
+.campos { border: 0; padding: 0; margin: 0; min-width: 0; }
+.rolagem { overflow-x: auto; }
+.tabela { width: 100%; border-collapse: collapse; background: #fff; }
+.tabela th, .tabela td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--borda); vertical-align: top; }
+.tabela .acoes { display: flex; gap: 6px; flex-wrap: wrap; }
