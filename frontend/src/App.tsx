@@ -1,6 +1,7 @@
-import { NavLink, Route, Routes, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Route, Routes, useNavigate } from 'react-router-dom';
 import { RequerAutenticacao, useAuth } from './auth/AuthContext';
 import { NOMES_PERFIS } from './services/api';
+import { iniciais } from './components/ui';
 import Biblioteca from './pages/Biblioteca/Biblioteca';
 import Revisao from './pages/Revisao/Revisao';
 import Gabarito from './pages/Gabarito/Gabarito';
@@ -13,18 +14,24 @@ function Topo() {
   const nav = useNavigate();
   return (
     <header className="topo">
-      <strong>PRISMA</strong>
+      <Link to="/" className="marca">
+        <span className="marca-icone" aria-hidden="true">P</span>
+        <span><strong>PRISMA</strong><small>Gabaritos</small></span>
+      </Link>
       {usuario && (
         <>
           <nav aria-label="Principal">
-            <NavLink to="/">Biblioteca</NavLink>
-            {usuario.permissoes.editar && <NavLink to="/revisao">Nova questão</NavLink>}
+            <NavLink to="/" end>Biblioteca</NavLink>
+            {usuario.permissoes.editar && <NavLink to="/revisao" end>Nova questão</NavLink>}
             <NavLink to="/gabarito">{usuario.permissoes.editar ? 'Montar gabarito' : 'Gabaritos'}</NavLink>
             {usuario.permissoes.administrar && <NavLink to="/admin/usuarios">Usuários</NavLink>}
           </nav>
           <div className="usuario">
-            <NavLink to="/conta">{usuario.nome} ({NOMES_PERFIS[usuario.perfil]})</NavLink>
-            <button className="sair" onClick={async () => { await sair(); nav('/login'); }}>Sair</button>
+            <NavLink to="/conta" className="usuario-link" title="Minha conta">
+              <span className="avatar" aria-hidden="true">{iniciais(usuario.nome)}</span>
+              <span className="nome-perfil"><strong>{usuario.nome}</strong><small>{NOMES_PERFIS[usuario.perfil]}</small></span>
+            </NavLink>
+            <button className="sec pequeno" onClick={async () => { await sair(); nav('/login'); }}>Sair</button>
           </div>
         </>
       )}
@@ -48,7 +55,7 @@ export default function App() {
           <Route path="/gabarito" element={protegida(<Gabarito />)} />
           <Route path="/conta" element={protegida(<Conta />)} />
           <Route path="/admin/usuarios" element={protegida(<Usuarios />, true)} />
-          <Route path="*" element={<p>Página não encontrada.</p>} />
+          <Route path="*" element={<div className="cartao vazio"><strong>Página não encontrada</strong><Link to="/">Voltar à biblioteca</Link></div>} />
         </Routes>
       </main>
     </>
