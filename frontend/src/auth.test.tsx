@@ -55,7 +55,7 @@ describe('Login e sessão', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
     expect(await screen.findByRole('heading', { name: 'Montar gabarito' })).toBeTruthy();
     expect(api.login).toHaveBeenCalledWith('c@t.org', 'senha-forte-1');
-    expect(screen.getByText('Pessoa coordenador (Coordenador)')).toBeTruthy();
+    expect(screen.getByTitle('Minha conta').textContent).toBe('PCPessoa coordenadorCoordenador');
   });
 
   it('credenciais inválidas mostram a mensagem da API e limpam a senha', async () => {
