@@ -78,7 +78,7 @@ export default function Usuarios() {
           </div>
           {lista.length === 0 ? <Vazio titulo="Nenhum usuário cadastrado." /> : (
             <div className="rolagem">
-              <table>
+              <table className="tabela-responsiva">
                 <thead><tr><th>Usuário</th><th>Perfil</th><th>Situação</th><th>Último acesso</th><th></th></tr></thead>
                 <tbody>
                   {lista.map(u => (
@@ -89,9 +89,9 @@ export default function Usuarios() {
                           <div><strong>{u.nome}{u.id === eu!.id && ' (você)'}</strong><small>{u.email}</small></div>
                         </div>
                       </td>
-                      <td><span className={`selo ${COR_PERFIL[u.perfil]}`}>{NOMES_PERFIS[u.perfil]}</span></td>
-                      <td><span className={`selo ${u.ativo ? 'ok' : 'perigo'}`}>{u.ativo ? 'Ativo' : 'Desativado'}</span></td>
-                      <td><small>{dataHora(u.ultimoAcesso)}</small></td>
+                      <td data-rotulo="Perfil"><span className={`selo ${COR_PERFIL[u.perfil]}`}>{NOMES_PERFIS[u.perfil]}</span></td>
+                      <td data-rotulo="Situação"><span className={`selo ${u.ativo ? 'ok' : 'perigo'}`}>{u.ativo ? 'Ativo' : 'Desativado'}</span></td>
+                      <td data-rotulo="Último acesso"><small>{dataHora(u.ultimoAcesso)}</small></td>
                       <td>
                         <div className="acoes-linha">
                           <button className="sec pequeno" onClick={() => editar(u)} aria-label={`Editar ${u.nome}`}>Editar</button>

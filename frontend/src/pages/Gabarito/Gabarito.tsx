@@ -124,15 +124,15 @@ export default function Gabarito() {
         <div className="cartao-cabecalho"><h2>Histórico</h2><small>{historico.length} gerados</small></div>
         {historico.length === 0 ? <Vazio titulo="Nenhum gabarito gerado." /> : (
           <div className="rolagem">
-            <table>
+            <table className="tabela-responsiva">
               <thead><tr><th>Gabarito</th><th>Gerado em</th><th>Questões</th><th>Situação</th><th></th></tr></thead>
               <tbody>
                 {historico.map((h) => (
                   <tr key={h.id}>
                     <td><strong>#{h.id}</strong></td>
-                    <td>{new Date(h.dataHora).toLocaleString('pt-BR')}</td>
-                    <td>{h.questoes}</td>
-                    <td>{h.legado
+                    <td data-rotulo="Gerado em">{new Date(h.dataHora).toLocaleString('pt-BR')}</td>
+                    <td data-rotulo="Questões">{h.questoes}</td>
+                    <td data-rotulo="Situação">{h.legado
                       ? <span className="selo" title="Gerado antes da preservação das respostas: confira as letras.">Histórico antigo: confira as respostas preservadas.</span>
                       : <span className="selo ok">Respostas preservadas</span>}</td>
                     <td><div className="acoes-linha"><a className="botao sec pequeno" href={`/api/gabaritos/${h.id}/csv`}>Baixar CSV</a></div></td>
