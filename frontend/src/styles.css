@@ -67,6 +67,7 @@ small { color: var(--texto-suave); }
   display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%;
   background: var(--primaria-clara); color: var(--primaria); font-weight: 700; font-size: .8rem;
 }
+.botao-menu { display: none; }
 .avatar.grande { width: 56px; height: 56px; font-size: 1.2rem; }
 
 /* ===== Layout ===== */
@@ -245,11 +246,12 @@ tr.inativo .avatar { filter: grayscale(1); opacity: .6; }
   main { padding: 16px 12px 96px; }
   h1 { font-size: 1.35rem; }
 
-  /* Topo: marca e usuário na primeira linha, menu rolável na segunda */
-  .topo { flex-wrap: wrap; height: auto; min-height: 56px; gap: 8px 12px; padding: 8px 12px 0; }
-  .topo:not(:has(nav)) { padding-bottom: 8px; }
-  .topo nav { order: 3; width: calc(100% + 24px); margin: 0 -12px; padding: 0 12px 8px; scrollbar-width: none; }
-  .topo nav::-webkit-scrollbar { display: none; }
+  /* Topo: marca, usuário e botão de menu; o menu abre em lista abaixo */
+  .topo { flex-wrap: wrap; height: auto; min-height: 56px; gap: 0 12px; padding: 8px 12px; }
+  .botao-menu { display: inline-flex; min-width: 40px; font-size: 1.25rem; color: var(--texto); }
+  .topo nav { display: none; order: 3; width: 100%; flex-direction: column; gap: 2px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--borda); }
+  .topo nav.aberto { display: flex; }
+  .topo nav a { padding: 12px; font-size: 1rem; }
   .marca small { display: none; }
   .usuario { gap: 6px; }
   .usuario-link { padding: 2px; }
