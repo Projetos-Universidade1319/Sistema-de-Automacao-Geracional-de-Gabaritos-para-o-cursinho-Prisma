@@ -3,7 +3,7 @@ Propõe-se o desenvolvimento de um Sistema de Automação Geracional de Gabarito
 
 ## Como executar
 
-Requisitos: Node 20+ e PostgreSQL 14+.
+Requisitos: Node 20+ e PostgreSQL 14+
 
 ```bash
 # Backend (porta 3333)
